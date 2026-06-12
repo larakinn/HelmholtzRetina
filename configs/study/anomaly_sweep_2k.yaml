@@ -1,0 +1,83 @@
+name: anomaly_sweep_2k
+tag: subset2k_ad
+
+common:
+  preprocess: preprocess/ben_graham_256.yaml
+  split:      split/patient_80_10_10.yaml
+  dataset:
+    subset_size: 2000
+    subset_seed: 42
+  seed: 42
+
+experiments:
+  # ---------- PatchCore variants ----------
+  - id: patchcore_wrn50
+    config: experiment/patchcore_subset2k.yaml
+
+  - id: patchcore_resnet50
+    config: experiment/patchcore_subset2k.yaml
+    overrides:
+      method:
+        params:
+          backbone: resnet50
+          layers: [layer2, layer3]
+
+  - id: patchcore_resnet18
+    config: experiment/patchcore_subset2k.yaml
+    overrides:
+      method:
+        params:
+          backbone: resnet18
+          layers: [layer2, layer3]
+
+  - id: patchcore_wrn50_kcenter
+    config: experiment/patchcore_subset2k.yaml
+    overrides:
+      method:
+        params:
+          coreset_method: kcenter_greedy
+          coreset_sampling_ratio: 0.05    # smaller bank for tractable greedy
+
+  - id: patchcore_wrn50_layer1to3
+    config: experiment/patchcore_subset2k.yaml
+    overrides:
+      method:
+        params:
+          layers: [layer1, layer2, layer3]
+
+  # ---------- PaDiM variants ----------
+  - id: padim_wrn50
+    experiment:
+      preprocess: preprocess/ben_graham_256.yaml
+      split:      split/patient_80_10_10.yaml
+      method:
+        name: padim_wrn50
+        method: padim
+        params:
+          backbone: wide_resnet50_2
+          layers: [layer2, layer3]
+          image_size: 256
+          dim_select: 300
+          epsilon: 0.01
+        training:
+          batch_size: 16
+          num_workers: 2
+          train_levels: [0]
+
+  - id: padim_resnet18
+    experiment:
+      preprocess: preprocess/ben_graham_256.yaml
+      split:      split/patient_80_10_10.yaml
+      method:
+        name: padim_resnet18
+        method: padim
+        params:
+          backbone: resnet18
+          layers: [layer2, layer3]
+          image_size: 256
+          dim_select: 150
+          epsilon: 0.01
+        training:
+          batch_size: 16
+          num_workers: 2
+          train_levels: [0]

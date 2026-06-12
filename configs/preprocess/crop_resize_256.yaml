@@ -1,0 +1,5 @@
+name: crop_resize_256
+preprocessor: crop_resize
+params:
+  size: 256
+  threshold: 7

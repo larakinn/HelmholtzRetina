@@ -1,0 +1,8 @@
+name: ben_graham_384
+preprocessor: ben_graham
+params:
+  size: 384
+  threshold: 7
+  sigma_ratio: 30.0
+  edge_mask_ratio: 0.9
+  weight: 4.0

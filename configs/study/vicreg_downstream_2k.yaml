@@ -1,0 +1,156 @@
+name: vicreg_downstream_2k
+tag: subset2k_vicreg
+
+# Compares an ImageNet-init backbone vs a VICReg-pretrained-on-2k-healthy
+# backbone in three downstream regimes:
+#   (a) PatchCore using the VICReg encoder as feature extractor
+#   (b) Frozen-backbone linear-probe 5-class classifier
+#   (c) Full fine-tune from VICReg init (vs. ImageNet)
+#
+# Assumes:
+#   ssl/vicreg_rn18_2k.pt   exists (produced by `python -m src.cli.train_vicreg`)
+
+common:
+  preprocess: preprocess/ben_graham_256.yaml
+  split:      split/patient_80_10_10.yaml
+  dataset:
+    subset_size: 2000
+    subset_seed: 42
+  seed: 42
+
+experiments:
+  # ---- (a) PatchCore: ImageNet init (baseline) vs VICReg-pretrained ----
+  - id: patchcore_rn18_imagenet
+    experiment:
+      preprocess: preprocess/ben_graham_256.yaml
+      split:      split/patient_80_10_10.yaml
+      method:
+        name: patchcore_rn18_imagenet
+        method: patchcore
+        params:
+          backbone: resnet18
+          layers: [layer2, layer3]
+          coreset_method: random
+          coreset_sampling_ratio: 0.1
+          num_neighbors: 9
+          query_chunk: 1024
+          bank_chunk: 32768
+        training:
+          batch_size: 16
+          num_workers: 2
+
+  - id: patchcore_rn18_vicreg
+    experiment:
+      preprocess: preprocess/ben_graham_256.yaml
+      split:      split/patient_80_10_10.yaml
+      method:
+        name: patchcore_rn18_vicreg
+        method: patchcore
+        params:
+          backbone: resnet18
+          layers: [layer2, layer3]
+          coreset_method: random
+          coreset_sampling_ratio: 0.1
+          num_neighbors: 9
+          query_chunk: 1024
+          bank_chunk: 32768
+          backbone_state_dict_path: ssl/vicreg_rn18_2k.pt
+        training:
+          batch_size: 16
+          num_workers: 2
+
+  # ---- (b) Linear probe (frozen backbone, fc trained) ----
+  - id: linprobe_imagenet
+    experiment:
+      preprocess: preprocess/ben_graham_256.yaml
+      split:      split/patient_80_10_10.yaml
+      method:
+        name: linprobe_imagenet
+        method: torchvision_classifier
+        params:
+          backbone: resnet18
+          num_classes: 5
+          pretrained: true
+          freeze_backbone: true
+          lr: 1.0e-3
+          weight_decay: 1.0e-4
+          epochs: 15
+          loss: ce
+          scheduler: cosine
+          anomaly_score: 1_minus_prob_normal
+        training:
+          batch_size: 64
+          num_workers: 2
+          balanced_sampler: true
+
+  - id: linprobe_vicreg
+    experiment:
+      preprocess: preprocess/ben_graham_256.yaml
+      split:      split/patient_80_10_10.yaml
+      method:
+        name: linprobe_vicreg
+        method: torchvision_classifier
+        params:
+          backbone: resnet18
+          num_classes: 5
+          pretrained: false
+          backbone_state_dict_path: ssl/vicreg_rn18_2k.pt
+          freeze_backbone: true
+          lr: 1.0e-3
+          weight_decay: 1.0e-4
+          epochs: 15
+          loss: ce
+          scheduler: cosine
+          anomaly_score: 1_minus_prob_normal
+        training:
+          batch_size: 64
+          num_workers: 2
+          balanced_sampler: true
+
+  # ---- (c) Full fine-tune from each init ----
+  - id: finetune_imagenet
+    experiment:
+      preprocess: preprocess/ben_graham_256.yaml
+      split:      split/patient_80_10_10.yaml
+      method:
+        name: finetune_imagenet
+        method: torchvision_classifier
+        params:
+          backbone: resnet18
+          num_classes: 5
+          pretrained: true
+          lr: 1.0e-4
+          weight_decay: 1.0e-4
+          epochs: 10
+          loss: focal
+          focal_gamma: 2.0
+          scheduler: cosine
+          anomaly_score: 1_minus_prob_normal
+        training:
+          batch_size: 32
+          num_workers: 2
+          balanced_sampler: true
+
+  - id: finetune_vicreg
+    experiment:
+      preprocess: preprocess/ben_graham_256.yaml
+      split:      split/patient_80_10_10.yaml
+      method:
+        name: finetune_vicreg
+        method: torchvision_classifier
+        params:
+          backbone: resnet18
+          num_classes: 5
+          pretrained: false
+          backbone_state_dict_path: ssl/vicreg_rn18_2k.pt
+          lr: 1.0e-4
+          weight_decay: 1.0e-4
+          epochs: 10
+          loss: focal
+          focal_gamma: 2.0
+          scheduler: cosine
+          anomaly_score: 1_minus_prob_normal
+        training:
+          batch_size: 32
+          num_workers: 2
+          balanced_sampler: true

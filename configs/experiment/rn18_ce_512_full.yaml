@@ -1,0 +1,27 @@
+preprocess: preprocess/ben_graham_512.yaml
+split:      split/patient_80_10_10.yaml
+
+# No subset_size → full dataset: train=28098 / val=3514 / test=3514.
+dataset:
+  subset_seed: 42
+
+seed: 42
+tag: full_dataset
+
+method:
+  name: rn18_ce_512_full
+  method: torchvision_classifier
+  params:
+    backbone: resnet18
+    num_classes: 5
+    pretrained: true
+    lr: 1.0e-4
+    weight_decay: 1.0e-4
+    epochs: 10
+    loss: ce
+    scheduler: cosine
+    anomaly_score: 1_minus_prob_normal
+  training:
+    batch_size: 16
+    num_workers: 4
+    balanced_sampler: false

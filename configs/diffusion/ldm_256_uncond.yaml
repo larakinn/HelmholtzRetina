@@ -1,0 +1,52 @@
+# UNCONDITIONAL latent diffusion at 256px — a diagnostic baseline.
+#
+#   python -m src.cli.train_latent_diffusion_uncond --config configs/diffusion/ldm_256_uncond.yaml
+#
+# Drops ALL conditioning (grade + eye) and pools every latent into one
+# distribution. Tests the pipeline's quality ceiling without the rare-class
+# problem: if these samples are sharp, the VAE + diffusion stack is sound and the
+# grade-3/4 blur is purely a conditional data-scarcity issue.
+#
+# Uses the STANDARDIZED + AUGMENTED retina cache (latents_retina_aug) encoded
+# through the new adversarial VAE, so this baseline reflects the final pipeline.
+
+name: ldm_256_uncond
+split:      split/patient_80_10_10.yaml
+
+latent_cache: latents_retina_aug        # radius-normalized + rare-class-augmented (61364 latents, scale 0.927)
+vae_ckpt:     runs/2026-06-11_163710__vae_256_gan__retina_256__patient_80_10_10_seed42__f8_kl_gan/checkpoints/vae.pt
+
+seed: 42
+tag: ldm256_uncond
+
+model:
+  base_channels: 320            # same capacity as the conditional run, for a fair comparison
+  channel_mults: [1, 2, 3, 4]   # 32 -> 16 -> 8 -> 4
+  num_res_blocks: 2
+  attention_resolutions: [32, 16, 8]
+  dropout: 0.1
+
+diffusion:
+  timesteps: 1000
+  beta_schedule: cosine
+  prediction: v                  # v-prediction (required for zero-terminal-SNR)
+  zero_terminal_snr: true        # fixes washed-out / can't-go-dark brightness artifacts
+  min_snr_gamma: 5.0             # Min-SNR-gamma weighting -> faster convergence
+  # no p_uncond / guidance: this model is unconditional by construction
+
+train:
+  epochs: 250
+  batch_size: 384               # same as the conditional run (fits the A100 80GB)
+  num_workers: 16
+  flip: true                    # cheap label-preserving latent augmentation
+  lr: 1.4e-4
+  weight_decay: 0.0
+  ema_decay: 0.9999
+  amp: true
+  amp_dtype: bf16               # A100-native bf16: faster + stable for v-pred, no grad-scaler
+  compile: true                 # torch.compile the UNet -> large throughput win on A100
+  grad_clip: 1.0
+  subset_size: null
+  sample_every: 5
+  log_every: 50
+  num_preview: 32               # unconditional preview samples per grid (nrow=8)

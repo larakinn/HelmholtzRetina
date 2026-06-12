@@ -1,0 +1,3 @@
+# Force LF line endings on shell scripts so they run on the Linux pod even when
+# the repo is cloned/checked out from Windows (CRLF would break the shebang).
+*.sh text eol=lf

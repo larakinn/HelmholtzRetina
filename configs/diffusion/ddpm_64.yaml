@@ -1,0 +1,50 @@
+# From-scratch UNCONDITIONAL DDPM for healthy DR fundus synthesis.
+# Proof-of-concept at 64px in pixel space (no VAE). Trains only on grade-0
+# (healthy) eyes and learns p(healthy fundus) — no class conditioning / guidance.
+#
+#   python -m src.cli.train_diffusion --config configs/diffusion/ddpm_64.yaml
+#
+# crop_resize keeps natural fundus colour (unlike ben_graham's high-pass filter),
+# which is what we want a generative model to learn. We use a dedicated 64px
+# cache so each training step does NO per-image resize (was the speed bottleneck).
+
+name: cond_ddpm_64
+preprocess: preprocess/crop_resize_64.yaml
+split:      split/patient_80_10_10.yaml
+
+image_size: 64
+# Unconditional, healthy-only generation: train_levels filters to grade-0 eyes and
+# num_classes=1 means the single "class" is always active -> the model just learns
+# p(healthy fundus). No classifier-free guidance is used.
+num_classes: 1
+seed: 42
+tag: ddpm64_healthy
+
+model:
+  base_channels: 128
+  channel_mults: [1, 2, 2, 2]   # 64 -> 32 -> 16 -> 8
+  num_res_blocks: 2
+  attention_resolutions: [16, 8]
+  dropout: 0.1
+
+diffusion:
+  timesteps: 1000
+  beta_schedule: cosine
+  p_uncond: 0.0                  # unconditional: never drop the (single) label
+
+train:
+  epochs: 150
+  train_levels: [0]             # healthy eyes only (DR grade 0)
+  batch_size: 32                # 64 overflowed 8 GB VRAM (peak 10.5 GB) -> sysmem paging; 32 fits
+  num_workers: 12
+  preload: true                 # decode the whole 64px train set into RAM (~0.3 GB), zero per-step disk I/O
+  lr: 2.0e-4
+  weight_decay: 0.0
+  ema_decay: 0.9999
+  amp: true
+  grad_clip: 1.0
+  subset_size: null             # full training split
+  sample_every: 2               # render a sample grid every N epochs
+  log_every: 25                 # write a running-loss line to the log every N steps
+  samples_per_class: 16         # unconditional -> rendered as a square-ish grid
+  guidance_scale: 1.0           # unconditional preview (no guidance)

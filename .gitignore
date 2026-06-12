@@ -1,0 +1,40 @@
+# Datasets & caches — never commit
+Data/
+data_processed/
+generated/
+
+# Experiment outputs
+runs/
+studies/
+reports/
+ssl/
+
+# Local diagnostics / scratch scripts
+scripts/
+
+# Environment-specific bootstrap scripts
+setup_runpod.sh
+resume_after_reboot.sh
+resume_diffusion.sh
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+.env
+
+# Notebooks
+.ipynb_checkpoints/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db

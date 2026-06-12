@@ -1,0 +1,44 @@
+# BETTER VAE for 256px latent diffusion: adversarial (PatchGAN) + perceptual + KL.
+# Trained on the radius-normalized, circle-masked cache (retina_256) so the disk
+# is at a constant scale and the aperture is identical across all images.
+#
+#   python -m src.cli.preprocess  --config configs/preprocess/retina_256.yaml
+#   python -m src.cli.train_vae_gan --config configs/vae/vae_256_gan.yaml
+#   python -m src.cli.eval_vae    --ckpt runs/<vae_gan_run>/checkpoints/vae.pt
+#
+# Checkpoint format matches train_vae, so eval_vae + encode_latents work unchanged.
+
+name: vae_256_gan
+preprocess: preprocess/retina_256.yaml      # radius-normalized + circle-masked
+split:      split/patient_80_10_10.yaml
+
+image_size: 256
+seed: 42
+tag: f8_kl_gan
+
+model:
+  base_channels: 128            # full width on A100 80 GB at 256px
+  channel_mults: [1, 2, 4, 4]   # f=8: 256 -> 128 -> 64 -> 32
+  num_res_blocks: 2
+  z_channels: 4
+
+train:
+  epochs: 40
+  batch_size: 16                # AE + disc + VGG: smaller batch than plain VAE
+  num_workers: 16
+  lr: 1.0e-4
+  disc_lr: 1.0e-4
+  weight_decay: 0.0
+  ema_decay: 0.9999
+  amp: true                     # bf16 autocast (no GradScaler)
+  grad_clip: 1.0
+  perceptual_weight: 0.1        # VGG perceptual loss
+  kl_weight: 1.0e-6             # small: smooth latents without blurring recon
+  disc_weight: 0.5              # base adversarial weight (scaled by adaptive weight)
+  disc_base_channels: 64
+  disc_layers: 3
+  disc_start_steps: 5000        # ~2-3 epochs of pure reconstruction warmup first
+  strong_aug: true              # full rotation + flips + mild colour jitter
+  subset_size: null
+  sample_every: 1
+  log_every: 50

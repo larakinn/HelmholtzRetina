@@ -1,0 +1,14 @@
+name: resnet18_classifier
+method: torchvision_classifier
+params:
+  backbone: resnet18
+  num_classes: 5
+  pretrained: true
+  lr: 1.0e-4
+  epochs: 5
+  anomaly_score: 1_minus_prob_normal
+  normal_class: 0
+training:
+  batch_size: 32
+  num_workers: 2
+  balanced_sampler: true

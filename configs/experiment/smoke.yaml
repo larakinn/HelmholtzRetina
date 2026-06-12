@@ -1,0 +1,18 @@
+# Fast smoke test of the full pipeline. Tiny everything.
+preprocess: preprocess/ben_graham_256.yaml
+split:      split/patient_80_10_10.yaml
+method:
+  _base: method/resnet18_classifier.yaml
+  params:
+    epochs: 1
+  training:
+    batch_size: 8
+    num_workers: 0
+    balanced_sampler: false
+
+dataset:
+  subset_size: 50
+  subset_seed: 42
+
+seed: 42
+tag: smoke

@@ -1,0 +1,126 @@
+name: classification_highres_2k
+tag: subset2k_cls_highres
+
+common:
+  split:      split/patient_80_10_10.yaml
+  dataset:
+    subset_size: 2000
+    subset_seed: 42
+  seed: 42
+
+experiments:
+  # Best classifier from the 256 sweep was rn18_ce (AUROC 0.757) — scale it up first.
+  - id: rn18_ce_384
+    experiment:
+      preprocess: preprocess/ben_graham_384.yaml
+      split:      split/patient_80_10_10.yaml
+      method:
+        name: rn18_ce_384
+        method: torchvision_classifier
+        params:
+          backbone: resnet18
+          num_classes: 5
+          pretrained: true
+          lr: 1.0e-4
+          weight_decay: 1.0e-4
+          epochs: 10
+          loss: ce
+          scheduler: cosine
+          anomaly_score: 1_minus_prob_normal
+        training:
+          batch_size: 24
+          num_workers: 2
+          balanced_sampler: false
+
+  - id: rn18_ce_512
+    experiment:
+      preprocess: preprocess/ben_graham_512.yaml
+      split:      split/patient_80_10_10.yaml
+      method:
+        name: rn18_ce_512
+        method: torchvision_classifier
+        params:
+          backbone: resnet18
+          num_classes: 5
+          pretrained: true
+          lr: 1.0e-4
+          weight_decay: 1.0e-4
+          epochs: 10
+          loss: ce
+          scheduler: cosine
+          anomaly_score: 1_minus_prob_normal
+        training:
+          batch_size: 16
+          num_workers: 2
+          balanced_sampler: false
+
+  # Does focal loss with class weights start helping once the network sees fine lesions?
+  - id: rn18_focal_384
+    experiment:
+      preprocess: preprocess/ben_graham_384.yaml
+      split:      split/patient_80_10_10.yaml
+      method:
+        name: rn18_focal_384
+        method: torchvision_classifier
+        params:
+          backbone: resnet18
+          num_classes: 5
+          pretrained: true
+          lr: 1.0e-4
+          weight_decay: 1.0e-4
+          epochs: 10
+          loss: focal
+          focal_gamma: 2.0
+          scheduler: cosine
+          anomaly_score: 1_minus_prob_normal
+        training:
+          batch_size: 24
+          num_workers: 2
+          balanced_sampler: false
+
+  # Bigger backbone, higher-res input — usually the strongest combo for fine pathology.
+  - id: rn50_ce_384
+    experiment:
+      preprocess: preprocess/ben_graham_384.yaml
+      split:      split/patient_80_10_10.yaml
+      method:
+        name: rn50_ce_384
+        method: torchvision_classifier
+        params:
+          backbone: resnet50
+          num_classes: 5
+          pretrained: true
+          lr: 5.0e-5
+          weight_decay: 1.0e-4
+          epochs: 10
+          loss: ce
+          scheduler: cosine
+          anomaly_score: 1_minus_prob_normal
+        training:
+          batch_size: 12
+          num_workers: 2
+          balanced_sampler: false
+
+  # Binary task at higher res — apples-to-apples with PaDiM's 0.628 AUROC at 384.
+  - id: rn18_binary_384
+    experiment:
+      preprocess: preprocess/ben_graham_384.yaml
+      split:      split/patient_80_10_10.yaml
+      method:
+        name: rn18_binary_384
+        method: torchvision_classifier
+        params:
+          backbone: resnet18
+          num_classes: 5
+          pretrained: true
+          lr: 1.0e-4
+          weight_decay: 1.0e-4
+          epochs: 10
+          loss: focal
+          focal_gamma: 2.0
+          binary_task: true
+          scheduler: cosine
+        training:
+          batch_size: 24
+          num_workers: 2
+          balanced_sampler: true

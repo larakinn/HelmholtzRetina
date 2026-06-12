@@ -1,0 +1,84 @@
+name: anomaly_highres_2k
+tag: subset2k_ad_highres
+
+common:
+  split:      split/patient_80_10_10.yaml
+  dataset:
+    subset_size: 2000
+    subset_seed: 42
+  seed: 42
+
+experiments:
+  # ---------- PaDiM at higher resolution ----------
+  - id: padim_wrn50_384
+    experiment:
+      preprocess: preprocess/ben_graham_384.yaml
+      split:      split/patient_80_10_10.yaml
+      method:
+        name: padim_wrn50_384
+        method: padim
+        params:
+          backbone: wide_resnet50_2
+          layers: [layer2, layer3]
+          image_size: 384
+          dim_select: 300
+          epsilon: 0.01
+        training:
+          batch_size: 12
+          num_workers: 2
+          train_levels: [0]
+
+  - id: padim_wrn50_512
+    experiment:
+      preprocess: preprocess/ben_graham_512.yaml
+      split:      split/patient_80_10_10.yaml
+      method:
+        name: padim_wrn50_512
+        method: padim
+        params:
+          backbone: wide_resnet50_2
+          layers: [layer2, layer3]
+          image_size: 512
+          dim_select: 300
+          epsilon: 0.01
+        training:
+          batch_size: 8
+          num_workers: 2
+          train_levels: [0]
+
+  # ---------- PatchCore at higher resolution ----------
+  - id: patchcore_wrn50_384
+    experiment:
+      preprocess: preprocess/ben_graham_384.yaml
+      split:      split/patient_80_10_10.yaml
+      method:
+        name: patchcore_wrn50_384
+        method: patchcore
+        params:
+          backbone: wide_resnet50_2
+          layers: [layer2, layer3]
+          coreset_sampling_ratio: 0.1
+          num_neighbors: 9
+          image_size: 384
+        training:
+          batch_size: 12
+          num_workers: 2
+          train_levels: [0]
+
+  - id: patchcore_wrn50_512
+    experiment:
+      preprocess: preprocess/ben_graham_512.yaml
+      split:      split/patient_80_10_10.yaml
+      method:
+        name: patchcore_wrn50_512
+        method: patchcore
+        params:
+          backbone: wide_resnet50_2
+          layers: [layer2, layer3]
+          coreset_sampling_ratio: 0.1
+          num_neighbors: 9
+          image_size: 512
+        training:
+          batch_size: 8
+          num_workers: 2
+          train_levels: [0]

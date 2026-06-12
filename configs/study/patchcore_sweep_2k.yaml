@@ -1,0 +1,37 @@
+name: patchcore_sweep_2k
+tag: subset2k_ad
+
+common:
+  preprocess: preprocess/ben_graham_256.yaml
+  split:      split/patient_80_10_10.yaml
+  dataset:
+    subset_size: 2000
+    subset_seed: 42
+  seed: 42
+
+experiments:
+  - id: patchcore_wrn50
+    config: experiment/patchcore_subset2k.yaml
+
+  - id: patchcore_resnet50
+    config: experiment/patchcore_subset2k.yaml
+    overrides:
+      method:
+        params:
+          backbone: resnet50
+          layers: [layer2, layer3]
+
+  - id: patchcore_resnet18
+    config: experiment/patchcore_subset2k.yaml
+    overrides:
+      method:
+        params:
+          backbone: resnet18
+          layers: [layer2, layer3]
+
+  - id: patchcore_wrn50_layer1to3
+    config: experiment/patchcore_subset2k.yaml
+    overrides:
+      method:
+        params:
+          layers: [layer1, layer2, layer3]

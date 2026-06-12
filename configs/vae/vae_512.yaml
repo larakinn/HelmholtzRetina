@@ -1,0 +1,43 @@
+# From-scratch KL VAE (autoencoder) for 512px latent diffusion. FOR A6000 (48 GB).
+# Trained ONCE, then frozen + reused to encode the dataset into latents.
+#
+#   python -m src.cli.train_vae --config configs/vae/vae_512.yaml
+#   python -m src.cli.eval_vae  --ckpt runs/<vae_run>/checkpoints/vae.pt   # verify quality
+#
+# 512px image -> 4x64x64 latent (downsample factor f=8). f=8 (NOT f=16) is the
+# deliberate choice: it keeps the fine vessels / microaneurysms that distinguish
+# DR grades, which f=16 would blur away. The cost (4x bigger latent than 256px)
+# is paid by the diffusion model, which is what the A6000 is for.
+#
+# Reuses the existing crop_resize_512 cache (no extra preprocessing).
+
+name: vae_512
+preprocess: preprocess/crop_resize_512.yaml
+split:      split/patient_80_10_10.yaml
+
+image_size: 512
+seed: 42
+tag: f8_kl_a6000
+
+model:
+  base_channels: 128            # full width — comfortable on 48 GB
+  channel_mults: [1, 2, 4, 4]   # 4 levels -> f=8: 512 -> 256 -> 128 -> 64
+  num_res_blocks: 2
+  z_channels: 4
+
+train:
+  epochs: 30
+  batch_size: 16                # 512px on 48 GB; lower to 8 if OOM on a smaller card
+  grad_accum: 1
+  num_workers: 12
+  preload: false                # 512px set is large; stream from disk
+  lr: 1.0e-4
+  weight_decay: 0.0
+  ema_decay: 0.9999
+  amp: true
+  grad_clip: 1.0
+  perceptual_weight: 0.1        # VGG perceptual loss -> sharper reconstructions
+  kl_weight: 1.0e-6             # small: smooth latents without blurring recon
+  subset_size: null             # full training split (all grades, both eyes)
+  sample_every: 1               # save an originals-vs-recon grid every epoch
+  log_every: 50

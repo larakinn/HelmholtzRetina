@@ -1,0 +1,10 @@
+preprocess: preprocess/ben_graham_256.yaml
+split:      split/patient_80_10_10.yaml
+method:     method/patchcore.yaml
+
+dataset:
+  subset_size: 2000
+  subset_seed: 42
+
+seed: 42
+tag: subset2k

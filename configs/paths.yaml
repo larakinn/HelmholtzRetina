@@ -1,0 +1,10 @@
+# Central place for all paths. Override per-machine by editing this file.
+# All paths are absolute or relative to the project root.
+
+raw_images_dir: Data/data/data
+raw_labels_csv: Data/trainLabels.csv/trainLabels.csv
+
+processed_root:  data_processed
+splits_root:     splits
+runs_root:       runs
+studies_root:    studies

@@ -1,0 +1,171 @@
+name: classification_sweep_2k
+tag: subset2k_cls
+
+common:
+  preprocess: preprocess/ben_graham_256.yaml
+  split:      split/patient_80_10_10.yaml
+  dataset:
+    subset_size: 2000
+    subset_seed: 42
+  seed: 42
+
+experiments:
+  # ---- Baselines: 5-class CE on ResNet18 ----
+  - id: rn18_ce
+    experiment:
+      preprocess: preprocess/ben_graham_256.yaml
+      split:      split/patient_80_10_10.yaml
+      method:
+        name: rn18_ce
+        method: torchvision_classifier
+        params:
+          backbone: resnet18
+          num_classes: 5
+          pretrained: true
+          lr: 1.0e-4
+          weight_decay: 1.0e-4
+          epochs: 10
+          loss: ce
+          scheduler: cosine
+          anomaly_score: 1_minus_prob_normal
+        training:
+          batch_size: 32
+          num_workers: 2
+          balanced_sampler: false
+
+  - id: rn18_ce_balanced
+    experiment:
+      preprocess: preprocess/ben_graham_256.yaml
+      split:      split/patient_80_10_10.yaml
+      method:
+        name: rn18_ce_balanced
+        method: torchvision_classifier
+        params:
+          backbone: resnet18
+          num_classes: 5
+          pretrained: true
+          lr: 1.0e-4
+          weight_decay: 1.0e-4
+          epochs: 10
+          loss: ce
+          scheduler: cosine
+          anomaly_score: 1_minus_prob_normal
+        training:
+          batch_size: 32
+          num_workers: 2
+          balanced_sampler: true
+
+  - id: rn18_weighted_ce
+    experiment:
+      preprocess: preprocess/ben_graham_256.yaml
+      split:      split/patient_80_10_10.yaml
+      method:
+        name: rn18_weighted_ce
+        method: torchvision_classifier
+        params:
+          backbone: resnet18
+          num_classes: 5
+          pretrained: true
+          lr: 1.0e-4
+          weight_decay: 1.0e-4
+          epochs: 10
+          loss: weighted_ce
+          scheduler: cosine
+          anomaly_score: 1_minus_prob_normal
+        training:
+          batch_size: 32
+          num_workers: 2
+          balanced_sampler: false
+
+  - id: rn18_focal
+    experiment:
+      preprocess: preprocess/ben_graham_256.yaml
+      split:      split/patient_80_10_10.yaml
+      method:
+        name: rn18_focal
+        method: torchvision_classifier
+        params:
+          backbone: resnet18
+          num_classes: 5
+          pretrained: true
+          lr: 1.0e-4
+          weight_decay: 1.0e-4
+          epochs: 10
+          loss: focal
+          focal_gamma: 2.0
+          scheduler: cosine
+          anomaly_score: 1_minus_prob_normal
+        training:
+          batch_size: 32
+          num_workers: 2
+          balanced_sampler: false
+
+  # ---- Binary head (normal vs any DR) — apples-to-apples with AD ----
+  - id: rn18_binary
+    experiment:
+      preprocess: preprocess/ben_graham_256.yaml
+      split:      split/patient_80_10_10.yaml
+      method:
+        name: rn18_binary
+        method: torchvision_classifier
+        params:
+          backbone: resnet18
+          num_classes: 5
+          pretrained: true
+          lr: 1.0e-4
+          weight_decay: 1.0e-4
+          epochs: 10
+          loss: focal
+          focal_gamma: 2.0
+          binary_task: true
+          scheduler: cosine
+        training:
+          batch_size: 32
+          num_workers: 2
+          balanced_sampler: true
+
+  # ---- Bigger backbone ----
+  - id: rn50_ce
+    experiment:
+      preprocess: preprocess/ben_graham_256.yaml
+      split:      split/patient_80_10_10.yaml
+      method:
+        name: rn50_ce
+        method: torchvision_classifier
+        params:
+          backbone: resnet50
+          num_classes: 5
+          pretrained: true
+          lr: 5.0e-5
+          weight_decay: 1.0e-4
+          epochs: 10
+          loss: ce
+          scheduler: cosine
+          anomaly_score: 1_minus_prob_normal
+        training:
+          batch_size: 16
+          num_workers: 2
+          balanced_sampler: false
+
+  - id: rn50_focal_balanced
+    experiment:
+      preprocess: preprocess/ben_graham_256.yaml
+      split:      split/patient_80_10_10.yaml
+      method:
+        name: rn50_focal_balanced
+        method: torchvision_classifier
+        params:
+          backbone: resnet50
+          num_classes: 5
+          pretrained: true
+          lr: 5.0e-5
+          weight_decay: 1.0e-4
+          epochs: 10
+          loss: focal
+          focal_gamma: 2.0
+          scheduler: cosine
+          anomaly_score: 1_minus_prob_normal
+        training:
+          batch_size: 16
+          num_workers: 2
+          balanced_sampler: true

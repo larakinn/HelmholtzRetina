@@ -1,0 +1,48 @@
+# From-scratch CONDITIONAL DDPM for DR fundus synthesis at 64px.
+# Two conditions, both via classifier-free guidance with one shared "null" token
+# each (joint dropout):
+#   - DR grade (0..4)            -> num_classes: 5
+#   - eye laterality (left/right) -> num_eye_classes: 2
+#
+#   python -m src.cli.train_diffusion --config configs/diffusion/ddpm_64_cond.yaml
+#
+# Uses the dedicated 64px crop_resize cache so each step does NO per-image resize.
+
+name: cond_ddpm_64_eye_grade
+preprocess: preprocess/crop_resize_64.yaml
+split:      split/patient_80_10_10.yaml
+
+image_size: 64
+num_classes: 5                  # DR grades 0..4
+num_eye_classes: 2              # left / right
+seed: 42
+tag: ddpm64_eye_grade
+
+model:
+  base_channels: 128
+  channel_mults: [1, 2, 2, 2]   # 64 -> 32 -> 16 -> 8
+  num_res_blocks: 2
+  attention_resolutions: [16, 8]
+  dropout: 0.1
+
+diffusion:
+  timesteps: 1000
+  beta_schedule: cosine
+  p_uncond: 0.1                  # joint CFG dropout (drops grade AND eye together)
+
+train:
+  epochs: 150
+  # NO train_levels filter -> train on all grades (0..4) and both eyes.
+  batch_size: 32                # fits 8 GB VRAM (peak ~5.6 GB)
+  num_workers: 12
+  preload: true                 # decode the whole 64px train set into RAM, zero per-step disk I/O
+  lr: 2.0e-4
+  weight_decay: 0.0
+  ema_decay: 0.9999
+  amp: true
+  grad_clip: 1.0
+  subset_size: null             # full training split
+  sample_every: 2               # render a sample grid every N epochs
+  log_every: 25                 # running-loss log line every N steps
+  samples_per_class: 4          # columns per (grade,eye) row -> grid is 10 rows x 4 cols
+  guidance_scale: 3.0           # CFG strength for the periodic preview grids

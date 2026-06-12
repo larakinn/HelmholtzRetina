@@ -1,0 +1,50 @@
+# Conditional LATENT diffusion (LDM) at 512px via a frozen f=8 VAE. FOR A6000.
+#
+#   # after train_vae + eval_vae + encode_latents:
+#   python -m src.cli.train_latent_diffusion --config configs/diffusion/ldm_512.yaml
+#
+# Operates on 4x64x64 latents (512px / f=8). Conditioning: DR grade (0..4) + eye
+# laterality (left/right) with joint classifier-free guidance. Preview grids are
+# decoded back to pixels through the frozen VAE.
+#
+# IMPORTANT: set `latent_cache` and `vae_ckpt` to what `encode_latents` printed.
+
+name: ldm_512_eye_grade
+split:      split/patient_80_10_10.yaml
+
+# Fill these in after encoding (encode_latents prints the cache name):
+latent_cache: latents_REPLACE_ME        # e.g. latents_1a2b3c4d  (under data_processed/)
+vae_ckpt:     runs/REPLACE_ME/checkpoints/vae.pt
+
+num_classes: 5                  # DR grades 0..4
+num_eye_classes: 2              # left / right
+seed: 42
+tag: ldm512_eye_grade
+
+model:
+  base_channels: 192            # latent space is small (64x64) -> afford a wide UNet
+  channel_mults: [1, 2, 3, 4]   # 64 -> 32 -> 16 -> 8
+  num_res_blocks: 2
+  attention_resolutions: [32, 16]
+  dropout: 0.1
+
+diffusion:
+  timesteps: 1000
+  beta_schedule: cosine
+  p_uncond: 0.1                  # joint CFG dropout (grade AND eye)
+
+train:
+  epochs: 200
+  batch_size: 64                # 64x64x4 latents are small; A6000 fits large batches
+  num_workers: 12
+  flip: true                    # cheap label-preserving latent augmentation
+  lr: 1.0e-4
+  weight_decay: 0.0
+  ema_decay: 0.9999
+  amp: true
+  grad_clip: 1.0
+  subset_size: null
+  sample_every: 5
+  log_every: 50
+  samples_per_class: 4
+  guidance_scale: 3.0

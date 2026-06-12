@@ -1,0 +1,7 @@
+name: retina_256
+preprocessor: retina_normalize
+params:
+  size: 256
+  threshold: 7
+  radius_frac: 0.95     # disk radius = 0.95 * 128 px; identical circular aperture
+  circle_mask: true     # every image gets the same field of view + black corners

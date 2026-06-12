@@ -1,0 +1,29 @@
+name: smoke_padim_only
+tag: smoke
+
+common:
+  preprocess: preprocess/ben_graham_256.yaml
+  split:      split/patient_80_10_10.yaml
+  dataset:
+    subset_size: 500
+    subset_seed: 42
+  seed: 42
+
+experiments:
+  - id: padim_rn18
+    experiment:
+      preprocess: preprocess/ben_graham_256.yaml
+      split:      split/patient_80_10_10.yaml
+      method:
+        name: padim_resnet18
+        method: padim
+        params:
+          backbone: resnet18
+          layers: [layer2, layer3]
+          image_size: 256
+          dim_select: 100
+          epsilon: 0.01
+        training:
+          batch_size: 16
+          num_workers: 2
+          train_levels: [0]
